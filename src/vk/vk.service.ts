@@ -3,7 +3,7 @@ import { DEFAULT_VK_API_NAME } from "nestjs-vk";
 import { MessageContext, VK } from "vk-io";
 import { UsersGetResponse } from "vk-io/lib/api/schemas/responses";
 import { VkChatType } from "#/types/VkChatType";
-import { MessagesChat } from "vk-io/lib/api/schemas/objects";
+import { MessagesChat, MessagesMessage } from "vk-io/lib/api/schemas/objects";
 import { Hook } from "@hooks/hooks.entity";
 
 @Injectable()
@@ -47,6 +47,21 @@ export class VkService {
     }
     const user = users[0];
     return `${user.first_name} ${user.last_name}`;
+  }
+
+  // public async setReaction(
+  //   peerId: number,
+  //   conversationMessageId: number,
+  // ): Promise<void> {
+  //   await this.vk.api.messages.sendReaction({
+  //     peer_id: peerId,
+  //     cmid: conversationMessageId,
+  //   });
+  // }
+
+  public async getMessage(id: number): Promise<MessagesMessage | null> {
+    const result = await this.vk.api.messages.getById({ message_ids: [id] });
+    return result.items.length ? result.items[0] : null;
   }
 
   public async setReaction(hook: Hook): Promise<void> {

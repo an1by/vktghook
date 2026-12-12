@@ -7,6 +7,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { Sticker } from "@elements/entities/sticker.entity";
 import { Hook } from "@hooks/hooks.entity";
 import { HooksService } from "@hooks/hooks.service";
+import { MessageCacheService } from "../cache/message.cache.service";
 
 @Module({
   imports: [TypeOrmModule.forFeature([Sticker, Hook])],
@@ -16,6 +17,7 @@ import { HooksService } from "@hooks/hooks.service";
     StickerService,
     HooksService,
     VkService,
+    MessageCacheService,
   ],
 })
 export class TelegramModule {}

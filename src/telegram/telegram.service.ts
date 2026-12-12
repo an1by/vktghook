@@ -10,6 +10,7 @@ import { Sticker } from "@elements/entities/sticker.entity";
 import { VkService } from "@vk/vk.service";
 import * as fs from "node:fs";
 import { InputMediaPhoto } from "telegraf/src/core/types/typegram";
+import { MessageCacheService } from "../cache/message.cache.service";
 import StickerMessage = Message.StickerMessage;
 
 @Injectable()
@@ -21,6 +22,8 @@ export class TelegramService {
     private stickersService: StickerService,
     @Inject()
     private vkService: VkService,
+    @Inject()
+    private messageCache: MessageCacheService,
   ) {}
 
   public async createTopic(name: string): Promise<ForumTopic> {
@@ -287,23 +290,23 @@ export class TelegramService {
   public async sendMessage(ctx: MessageContext, hook: Hook): Promise<void> {
     const chatType = await this.vkService.getChatType(ctx);
     let messageAuthor: string | null = null;
-    const chatId = ctx.chatId || ctx.senderId;
+
     if (chatType !== "user" && chatType !== "group") {
       messageAuthor = ctx.isUser
         ? await this.vkService.getUserName(ctx.senderId)
         : await this.vkService.getGroupName(ctx.senderId);
     }
 
-    const telegram_messages = [];
+    const telegramMessages = [];
 
     // STICKER
     if (ctx.hasAttachments("sticker")) {
       await this.sendMessageAuthor(messageAuthor, hook);
-      telegram_messages.push(await this.sendStickerMessage(ctx, hook));
+      telegramMessages.push(await this.sendStickerMessage(ctx, hook));
     }
     // VOICE
     else if (ctx.hasAttachments("audio_message")) {
-      telegram_messages.push(
+      telegramMessages.push(
         ...(await this.sendVoiceMessage(ctx, messageAuthor, hook)),
       );
     }
@@ -315,26 +318,23 @@ export class TelegramService {
       ctx.hasAttachments("doc")
     ) {
       await this.sendMessageAuthor(messageAuthor, hook);
-      telegram_messages.push(await this.sendOnlyText(ctx, hook));
+      telegramMessages.push(await this.sendOnlyText(ctx, hook));
       if (ctx.hasAttachments("photo") || ctx.hasAttachments("video")) {
-        telegram_messages.push(...(await this.sendPhotoAndVideo(ctx, hook)));
+        telegramMessages.push(...(await this.sendPhotoAndVideo(ctx, hook)));
       }
       if (ctx.hasAttachments("audio")) {
-        telegram_messages.push(...(await this.sendAudioMessage(ctx, hook)));
+        telegramMessages.push(...(await this.sendAudioMessage(ctx, hook)));
       }
       if (ctx.hasAttachments("doc")) {
-        telegram_messages.push(...(await this.sendDocuments(ctx, hook)));
+        telegramMessages.push(...(await this.sendDocuments(ctx, hook)));
       }
     }
     // ONLY TEXT
     else if (ctx.hasText) {
-      telegram_messages.push(
+      telegramMessages.push(
         await this.sendTextWithAuthor(ctx, messageAuthor, hook),
       );
     }
-    const telegram_msg_ids = telegram_messages
-      .filter((msg) => msg != null)
-      .map((msg) => msg.message_id);
-    // await this.cacheManager.set(String(chatId), telegram_msg_ids, 86400);
+    await this.messageCache.save(ctx, telegramMessages);
   }
 }

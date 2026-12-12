@@ -17,6 +17,11 @@ export class VkUpdate {
     private readonly vkService: VkService,
   ) {}
 
+  @On("message_reaction_event")
+  async onReaction(@Ctx() ctx: any) {
+    console.log(JSON.stringify(ctx));
+  }
+
   @On("message_new")
   async onNewMessage(@Ctx() ctx: MessageContext) {
     if (!(ctx instanceof MessageContext)) {
@@ -43,22 +48,21 @@ export class VkUpdate {
       }
     }
 
-    if (hook) {
-      if (!hook.banned) {
-        await this.telegramService.sendMessage(ctx, hook);
-      }
+    if (!hook || hook.banned) {
       return;
     }
 
-    if (ctx.hasForwards) {
-      console.log(ctx.text);
-      for (const item of ctx.forwards) {
-        console.log(item.text);
-        for (const forward of item.forwards) {
-          console.log(forward.text);
-        }
-      }
-      return;
-    }
+    await this.telegramService.sendMessage(ctx, hook);
+
+    // if (ctx.hasForwards) {
+    //   console.log(ctx.text);
+    //   for (const item of ctx.forwards) {
+    //     console.log(item.text);
+    //     for (const forward of item.forwards) {
+    //       console.log(forward.text);
+    //     }
+    //   }
+    //   return;
+    // }
   }
 }
